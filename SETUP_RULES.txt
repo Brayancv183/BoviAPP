@@ -1,0 +1,189 @@
+# ═══════════════════════════════════════════════════════════════
+# FIRESTORE SECURITY RULES
+# Pega esto en Firebase Console → Firestore → Rules
+# ═══════════════════════════════════════════════════════════════
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helper functions ──────────────────────────────────────
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && getUserData().role == 'admin';
+    }
+
+    function isMayordomo() {
+      return isAuthenticated() && getUserData().role == 'mayordomo';
+    }
+
+    function canEdit() {
+      return isAuthenticated() && (getUserData().role == 'admin' || getUserData().role == 'mayordomo');
+    }
+
+    // ── Users ─────────────────────────────────────────────────
+    match /users/{userId} {
+      // Any authenticated user can read their own profile
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      // Admins can read all users
+      allow read: if isAdmin();
+      // Only admin can write user records
+      allow write: if isAdmin();
+      // Allow user to create their own record on registration
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // ── Animals ───────────────────────────────────────────────
+    match /animals/{docId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if canEdit();
+    }
+
+    // ── Milk records ──────────────────────────────────────────
+    match /milk_records/{docId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if canEdit();
+    }
+
+    // ── Health events ─────────────────────────────────────────
+    match /health_events/{docId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if canEdit();
+    }
+
+    // ── Feeding records ───────────────────────────────────────
+    match /feeding_records/{docId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if canEdit();
+    }
+
+    // ── Insumos ───────────────────────────────────────────────
+    match /insumos/{docId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if canEdit();
+    }
+
+    // ── Potreros ──────────────────────────────────────────────
+    match /potreros/{docId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if canEdit();
+    }
+
+    // ── Reproduccion events ───────────────────────────────────
+    match /reproduccion_events/{docId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if canEdit();
+    }
+
+    // ── Finances ──────────────────────────────────────────────
+    match /finances/{docId} {
+      // All authenticated can read
+      allow read: if isAuthenticated();
+      // Only admin can write financial records
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}
+
+
+# ═══════════════════════════════════════════════════════════════
+# FIREBASE STORAGE RULES
+# Pega esto en Firebase Console → Storage → Rules
+# ═══════════════════════════════════════════════════════════════
+
+# rules_version = '2';
+# service firebase.storage {
+#   match /b/{bucket}/o {
+#     match /animals/{animalId}/{allPaths=**} {
+#       allow read: if request.auth != null;
+#       allow write: if request.auth != null
+#                    && request.resource.size < 5 * 1024 * 1024  // max 5MB
+#                    && request.resource.contentType.matches('image/.*');
+#     }
+#   }
+# }
+
+
+# ═══════════════════════════════════════════════════════════════
+# ANDROID — AndroidManifest.xml permissions
+# Agrega dentro del tag <manifest>
+# ═══════════════════════════════════════════════════════════════
+
+# <uses-permission android:name="android.permission.INTERNET"/>
+# <uses-permission android:name="android.permission.CAMERA"/>
+# <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+# <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+# <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+#     android:maxSdkVersion="28"/>
+#
+# Dentro de <application>:
+# <provider
+#     android:name="androidx.core.content.FileProvider"
+#     android:authorities="${applicationId}.fileprovider"
+#     android:exported="false"
+#     android:grantUriPermissions="true">
+#     <meta-data
+#         android:name="android.support.FILE_PROVIDER_PATHS"
+#         android:resource="@xml/file_paths"/>
+# </provider>
+
+
+# ═══════════════════════════════════════════════════════════════
+# iOS — Info.plist keys
+# Agrega dentro del tag <dict>
+# ═══════════════════════════════════════════════════════════════
+
+# <key>NSCameraUsageDescription</key>
+# <string>Para tomar fotos de los animales de la finca</string>
+# <key>NSPhotoLibraryUsageDescription</key>
+# <string>Para seleccionar fotos de los animales desde la galeria</string>
+# <key>NSPhotoLibraryAddUsageDescription</key>
+# <string>Para guardar fotos de los animales</string>
+
+
+# ═══════════════════════════════════════════════════════════════
+# COLECCIONES FIRESTORE (estructura de datos)
+# ═══════════════════════════════════════════════════════════════
+#
+# /users/{uid}
+#   id, name, email, role (admin|mayordomo|trabajador), active, createdAt
+#
+# /animals/{id}
+#   tagNumber, name, type, breed, sex, birthDate, status, category,
+#   weight, potrero, motherId, fatherId, photoUrl, notes, createdAt, createdBy
+#
+# /milk_records/{id}
+#   animalId, date, milkLitersAM, milkLitersPM, milkLiters, pricePerLiter, notes
+#
+# /health_events/{id}
+#   animalId, eventType (vaccine|disease|treatment), date, description,
+#   productName, dose, nextDueDate, cost, vetName, attachments[]
+#
+# /feeding_records/{id}
+#   animalId?, groupId?, feedType, quantityKg, costPerKg, cost, date, notes
+#
+# /insumos/{id}
+#   name, unit, category (medicamento|alimento|herramienta|otro),
+#   quantity, minStock, costPerUnit, expiryDate, notes
+#
+# /potreros/{id}
+#   name, status (disponible|ocupado|descanso|mantenimiento),
+#   areaHa, capacidadUA, lastRotation, nextRotation,
+#   currentCrop, notes, animalesActuales
+#
+# /reproduccion_events/{id}
+#   animalId, type (celo|inseminacion|confirmacionPrenez|parto|destete),
+#   date, toroId, observaciones, padreRaza, prenezConfirmada,
+#   fechaParto, pesoNacimiento
+#
+# /finances/{id}
+#   type (income|expense), category (leche|ventaAnimal|alimento|
+#   veterinario|manoObra|insumos|otros), amount, date, description,
+#   animalId?, attachmentUrl?

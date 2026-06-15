@@ -1,0 +1,47 @@
+name: ganaderia_app
+description: Sistema de Administracion Integral de Finca Ganadera
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # ── Firebase ─────────────────────────────────────────────────
+  firebase_core: ^3.15.0
+  firebase_auth: ^5.7.0
+  cloud_firestore: ^5.6.0
+  firebase_storage: ^12.4.0
+
+  # ── Media ────────────────────────────────────────────────────
+  image_picker: ^1.1.2
+  cached_network_image: ^3.3.1
+
+  # ── PDF & Print ──────────────────────────────────────────────
+  pdf: ^3.11.1
+  printing: ^5.13.2
+
+  # ── Dates & Formatting ───────────────────────────────────────
+  intl: ^0.19.0
+
+  # ── Utils ────────────────────────────────────────────────────
+  uuid: ^4.4.0
+  shared_preferences: ^2.3.2
+
+flutter:
+  uses-material-design: true
+
+  # To use custom fonts, add them here and in assets/fonts/
+  # fonts:
+  #   - family: Inter
+  #     fonts:
+  #       - asset: assets/fonts/Inter-Regular.ttf
+  #       - asset: assets/fonts/Inter-Medium.ttf
+  #         weight: 500
+  #       - asset: assets/fonts/Inter-SemiBold.ttf
+  #         weight: 600
+  #       - asset: assets/fonts/Inter-Bold.ttf
+  #         weight: 700
